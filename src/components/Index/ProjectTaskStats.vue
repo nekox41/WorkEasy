@@ -8,7 +8,7 @@
           <div class="panel-cache">
             <template v-if="refreshedAt">任务更新于 {{ refreshedAtLabel }} · 项目更新于 {{ projectsRefreshedAtLabel }}</template>
             <template v-else>当前月份尚无缓存</template>
-            <span v-if="loaded"> · 合同 {{ sourceCounts.contracts }} 条 / 任务 {{ sourceCounts.tasks }} 条 / 匹配 {{ sourceCounts.matchedTasks }} 条</span>
+            <span v-if="loaded"> · 合同 {{ sourceCounts.contracts }} 条 / 接口任务 {{ sourceCounts.tasks }} 条 / 有效测试任务 {{ sourceCounts.eligibleTasks }} 条 / 匹配 {{ sourceCounts.matchedTasks }} 条</span>
           </div>
         </div>
         <div class="refresh-actions">
@@ -91,7 +91,10 @@
           <template #default="{ row }">
             <template v-if="row.matchedTasks?.length">
               <div v-for="task in row.matchedTasks" :key="task.id" class="matched-task">
-                <span>{{ task.name || task.taskSn || '未命名任务' }}</span>
+                <div class="matched-task-info">
+                  <span>{{ task.name || task.taskSn || '未命名任务' }}</span>
+                  <small>类型：{{ task.type }}（{{ task.typeInt ?? '—' }}） · 提交：{{ task.commitTime || '无提交时间' }} · ID：{{ task.id ?? '—' }}</small>
+                </div>
                 <el-tag size="small" :type="task.status === 'approved' ? 'success' : 'warning'">{{ task.statusText || (task.status === 'approved' ? '审核通过' : '待审核') }}</el-tag>
               </div>
             </template>
@@ -126,7 +129,7 @@ const error = ref(''), cacheWarning = ref(''), agencySearch = ref('')
 const selectedRegion = ref(''), selectedLeader = ref('')
 const projects = ref([]), refreshedAt = ref(''), projectsRefreshedAt = ref(''), refreshMode = ref('')
 let activeRecord = null
-const sourceCounts = ref({ contracts: 0, tasks: 0, matchedTasks: 0 })
+const sourceCounts = ref({ contracts: 0, tasks: 0, eligibleTasks: 0, matchedTasks: 0 })
 const detailVisible = ref(false), detailProjects = ref([]), detailTitle = ref('')
 const allDetailVisible = ref(false)
 const now = new Date()
@@ -166,7 +169,7 @@ const groupRows = computed(() => {
   return [...groups.values()].sort((a,b) => b.uncompleted-a.uncompleted || b.total-a.total || a.label.localeCompare(b.label,'zh-CN'))
 })
 function applyRecord(record) {
-  if (!record || record.month !== currentMonth || record.cacheRevision !== '3.1.0') return false
+  if (!record || record.month !== currentMonth || record.cacheRevision !== '3.2.3') return false
   activeRecord = record
   projectsRefreshedAt.value = record.projectsRefreshedAt || record.refreshedAt || ''
   projects.value = Array.isArray(record.projects) ? record.projects : []
@@ -192,7 +195,7 @@ async function refreshStats(mode = 'all') {
   loading.value = true; error.value = ''; cacheWarning.value = ''
   try {
     const result = await refreshProjectTaskStatistics(now, mode === 'tasks' ? activeRecord : null)
-    applyRecord({ ...result, cacheRevision:'3.1.0' })
+    applyRecord({ ...result, cacheRevision:'3.2.3' })
     if (!result.cacheSaved) {
       cacheWarning.value = `数据已刷新，但未能保存到本地：${result.cacheError}`
       ElMessage.warning('数据已获取，但本地缓存保存失败')
@@ -232,7 +235,7 @@ onMounted(loadLocalCache)
 .filter-item label{font-size:12px;color:#77717F}
 .filter-select{width:100%}
 .zero-value{color:#B6B1B7}
-.detail-summary{margin-bottom:12px;color:#77717F;font-size:13px}.detail-done{color:#2E9E5B;font-weight:600}.detail-undone{color:#C65B7B;font-weight:600}.matched-task{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0}.detail-muted{color:#A0A0A0;font-size:12px}
+.detail-summary{margin-bottom:12px;color:#77717F;font-size:13px}.detail-done{color:#2E9E5B;font-weight:600}.detail-undone{color:#C65B7B;font-weight:600}.matched-task{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0}.matched-task-info{display:flex;flex-direction:column;gap:3px;min-width:0}.matched-task-info small{color:#909399;font-size:11px;line-height:1.4;overflow-wrap:anywhere}.detail-muted{color:#A0A0A0;font-size:12px}
 .stats-footnote{display:flex;justify-content:space-between;gap:12px;margin-top:12px;color:#909399;font-size:12px;line-height:1.6}
 @media(max-width:680px){.stats-overview{gap:6px}.overview-item{padding:10px;display:block}.overview-item strong{display:block;margin-top:4px}.panel-toolbar{align-items:flex-start}.stats-footnote{display:block}.stats-footnote span{display:block;margin-top:4px}}
 </style>

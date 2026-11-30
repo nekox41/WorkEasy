@@ -8,6 +8,13 @@ WorkEasy 是面向 `henan.xmf119.cn` 管理后台的 Tampermonkey / Violentmonke
 
 点击上面的链接即可打开油猴安装页面。后续版本会通过同一个链接自动获取最新版脚本。
 
+## 3.2.3
+
+- 修复项目任务统计误将非测试任务、非本月任务或非待审核/审核通过任务计入完成的问题。
+- 在服务端筛选之外增加本地二次校验：`type_int=5`、`commit_time` 属于本月、`task_status_int` 为 5 或 6。
+- 查看详情增加任务类型、提交时间及任务 ID，便于核对每个项目的完成依据。
+- 更新统计缓存版本，避免继续使用旧版未经二次校验的任务统计缓存。
+
 ## 3.2.2
 
 - 修复附件解析将系统预览中转页 `form_basic.html` 错误显示为附件按钮的问题。
@@ -64,7 +71,7 @@ npm run build
 
 构建产物位于 `dist/`。GitHub Actions 会在相关源码更新时构建，并发布仅包含 `workeasy.user.js` 的 GitHub Release。
 
-- 用户脚本版本：`3.2.2`
+- 用户脚本版本：`3.2.3`
 - 目标站点：`*://*.xmf119.cn/*`
 - 构建入口：`src/main.js`
 - 最新安装链接：<https://github.com/nekox41/WorkEasy/releases/latest/download/workeasy.user.js>

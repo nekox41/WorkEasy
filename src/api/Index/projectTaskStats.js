@@ -7,7 +7,7 @@ const PAGE_SIZE = 10
 const DB_NAME = 'workeasy-project-task-stats'
 const DB_VERSION = 3
 const STORE_NAME = 'monthly-cache'
-const CACHE_REVISION = '3.1.0'
+const CACHE_REVISION = '3.2.3'
 
 function monthRange(date = new Date()) {
   const year = date.getFullYear(), month = date.getMonth()
@@ -39,9 +39,6 @@ async function readCache(month) {
       const req = store.get(cacheKey(month))
       req.onsuccess = () => {
         if (req.result) return resolve(req.result)
-        const legacy = store.get(`${month}:3.0.6`)
-        legacy.onsuccess = () => resolve(legacy.result ? { ...legacy.result, cacheRevision: CACHE_REVISION, projectsRefreshedAt: legacy.result.refreshedAt } : null)
-        legacy.onerror = () => reject(legacy.error)
       }
       req.onerror = () => reject(req.error || new Error('读取缓存失败'))
       tx.onabort = () => reject(tx.error || new Error('读取缓存失败'))
@@ -99,14 +96,31 @@ function getRegion(row) {
   return code ? `城市编码 ${code}` : '地区未填写'
 }
 function getTaskStatus(task) {
-  for (const value of [task?.task_status_int, task?.task_status, task?.task_status_code, task?.status]) {
-    if (value === undefined || value === null || value === '') continue
-    const s = clean(value)
-    if (s === '5' || s.includes('待审核')) return 'pending'
-    if (s === '6' || s.includes('审核通过')) return 'approved'
-    if (s === '4' || s.includes('执行中')) return 'executing'
+  const code = task?.task_status_int
+  if (code !== undefined && code !== null && code !== '') {
+    if (Number(code) === 5) return 'pending'
+    if (Number(code) === 6) return 'approved'
+    if (Number(code) === 4) return 'executing'
+    return 'other'
   }
+  const label = clean(task?.task_status)
+  if (label === '待审核') return 'pending'
+  if (label === '审核通过') return 'approved'
+  if (label === '执行中') return 'executing'
   return 'other'
+}
+function isTestTask(task) {
+  if (task?.type_int !== undefined && task?.type_int !== null && task?.type_int !== '') return Number(task.type_int) === 5
+  return clean(task?.type) === '测试'
+}
+function getSubmissionDate(task) {
+  const value = clean(task?.commit_time)
+  const match = value.match(/^(\d{4}-\d{2}-\d{2})/)
+  return match ? match[1] : ''
+}
+function isWithinMonth(task, start, end) {
+  const date = getSubmissionDate(task)
+  return Boolean(date && date >= start && date <= end)
 }
 
 async function fetchContracts() {
@@ -140,9 +154,27 @@ async function fetchFresh(date = new Date(), cached = null) {
   })
   const groups = new Map()
   const statusCounts = { pending: 0, approved: 0, executing: 0, other: 0 }
+  const rejectedCounts = { nonTest: 0, outsideMonth: 0, invalidStatus: 0 }
+  const eligibleTasks = []
   for (const task of tasks) {
     const status = getTaskStatus(task)
     statusCounts[status] = (statusCounts[status] || 0) + 1
+
+    // 双重校验：即使服务端筛选参数失效，也只允许本月测试任务进入完成统计。
+    if (!isTestTask(task)) {
+      rejectedCounts.nonTest++
+      continue
+    }
+    if (!isWithinMonth(task, start, end)) {
+      rejectedCounts.outsideMonth++
+      continue
+    }
+    if (status !== 'pending' && status !== 'approved') {
+      rejectedCounts.invalidStatus++
+      continue
+    }
+
+    eligibleTasks.push(task)
     const name = projectKey(task?.contract_name)
     if (!name) continue
     if (!groups.has(name)) groups.set(name, [])
@@ -152,10 +184,10 @@ async function fetchFresh(date = new Date(), cached = null) {
   const projects = contracts.map(contract => {
     const matched = groups.get(projectKey(contract.name)) || []
     matchedTasks += matched.length
-    return { ...contract, completed: matched.length > 0, taskCount: matched.length, matchedTasks: matched.map(task => ({ id: task.id ?? task.uuid ?? task.task_sn, name: clean(task.task_name), taskSn: clean(task.task_sn), status: getTaskStatus(task), statusText: clean(task.task_status), commitTime: clean(task.commit_time) })) }
+    return { ...contract, completed: matched.length > 0, taskCount: matched.length, matchedTasks: matched.map(task => ({ id: task.id ?? task.uuid ?? task.task_sn, name: clean(task.task_name), taskSn: clean(task.task_sn), type: clean(task.type) || (Number(task.type_int) === 5 ? '测试' : '未知'), typeInt: task.type_int ?? null, status: getTaskStatus(task), statusText: clean(task.task_status), commitTime: clean(task.commit_time), submissionDate: getSubmissionDate(task) })) }
   })
   return { projectsRefreshedAt, month: key, start, end, provinceCode: PROVINCE_CODE, projects,
-    sourceCounts: { contracts: contracts.length, tasks: tasks.length, matchedTasks }, statusCounts }
+    sourceCounts: { contracts: contracts.length, tasks: tasks.length, eligibleTasks: eligibleTasks.length, matchedTasks }, statusCounts, rejectedCounts }
 }
 
 export async function getCachedProjectTaskStatistics(date = new Date()) {
