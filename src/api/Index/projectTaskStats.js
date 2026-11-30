@@ -7,7 +7,7 @@ const PAGE_SIZE = 10
 const DB_NAME = 'workeasy-project-task-stats'
 const DB_VERSION = 3
 const STORE_NAME = 'monthly-cache'
-const CACHE_REVISION = '3.2.3'
+const CACHE_REVISION = '3.2.4'
 
 function monthRange(date = new Date()) {
   const year = date.getFullYear(), month = date.getMonth()
@@ -127,7 +127,7 @@ async function fetchContracts() {
   const contracts = await fetchPages(page => `${BASE_URL}/admin/contract/index.html?${query({
     page, key: '', key2: '', key3: 0, key5: '', key6: 1, key7: PROVINCE_CODE,
     key8: '', key9: '', key10: '', project_leader: '', expireC: '', unexpireC: '',
-    id: '', uuid: '', start: '', end: '', contract_type: '', contract_wb_name: '',
+    id: '', uuid: '', start: '', end: '', contract_type: 4, contract_wb_name: '',
     sign_end_start: '', sign_end_end: '', project_leader_name: '', get_contract_id: ''
   })}`)
   return contracts.filter(c => getContractName(c)).map(contract => ({

@@ -30,16 +30,18 @@ jobs:
       - name: Verify release asset
         run: |
           test -s dist/workeasy.user.js
-          node -e "const fs=require('fs'); const s=fs.readFileSync('dist/workeasy.user.js','utf8'); if(!/@version\\s+3\\.2\\.3/.test(s)) { console.error('Userscript version metadata does not match 3.2.3'); process.exit(1) }"
+          node -e "const fs=require('fs'); const s=fs.readFileSync('dist/workeasy.user.js','utf8'); if(!/@version\\s+3\\.2\\.4/.test(s)) { console.error('Userscript version metadata does not match 3.2.4'); process.exit(1) }"
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.2.3
-          name: WorkEasy v3.2.3
+          tag_name: v3.2.4
+          name: WorkEasy v3.2.4
           target_commitish: ${{ github.sha }}
           body: |
-            ## WorkEasy 3.2.3
+            ## WorkEasy 3.2.4
 
+            - 获取项目列表时增加 contract_type=4，仅纳入维护保养类型合同，避免统计口径不一致。
+            - 更新统计缓存版本，要求刷新全部数据以重新获取维护保养项目。
             - 项目任务统计增加本地二次校验：只统计 type_int=5、commit_time 属于本月、task_status_int 为 5 或 6 的任务。
             - 查看详情展示任务类型、提交时间和任务 ID；更新缓存版本以淘汰旧统计数据。
             - 修复附件解析将系统预览中转页 form_basic.html 错误显示为附件按钮的问题。
