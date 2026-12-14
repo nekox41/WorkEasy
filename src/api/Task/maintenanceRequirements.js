@@ -16,7 +16,27 @@ const deviceAliases = {
 const checkAliases = {
   '试验消火栓出水压力、静压及水质': ['试验屋顶消火栓出水压力.静压及水质(如有分区应对每分区最不利点处消火栓做测试)']
 }
-const variants = (value, aliases) => [value, ...(aliases[value] || [])].map(normalize)
+const labels = (value, aliases) => [value, ...(aliases[value] || [])]
+const variants = (value, aliases) => labels(value, aliases).map(normalize)
+const normalizePath = value => normalize(String(value ?? '').replace(/[－–—]/g, '-'))
+
+// 任务表把系统、子类型和设施放在同一列。精确识别完整路径，
+// 不必放宽「阀门」「喷头」等短名称的模糊匹配，也能保留原始空值。
+const exactDevicePaths = new Map()
+for (const [systemName, devices] of Object.entries(requirements)) {
+  for (const systemLabel of labels(systemName, systemAliases)) {
+    const [name, subtype] = systemLabel.split(':')
+    for (const [deviceName, checks] of Object.entries(devices)) {
+      for (const deviceLabel of labels(deviceName, deviceAliases)) {
+        for (const path of [systemLabel + '-' + deviceLabel, [name, subtype || '无分类', deviceLabel].join('-')]) {
+          const key = normalizePath(path)
+          if (!exactDevicePaths.has(key)) exactDevicePaths.set(key, new Set())
+          exactDevicePaths.get(key).add(checks)
+        }
+      }
+    }
+  }
+}
 const entries = Object.entries(requirements).flatMap(([systemName, devices]) =>
   Object.entries(devices).flatMap(([deviceName, checks]) =>
     Object.entries(checks).filter(([, detail]) => typeof detail?.['测试方法和要求'] === 'string' && detail['测试方法和要求'].trim())
@@ -52,6 +72,27 @@ function sourceLabel(source) {
 export function findMaintenanceRequirementDetail(system, item) {
   const s = normalize(system), i = normalize(item)
   if (!s || !i) return null
+  const exact = exactDevicePaths.get(normalizePath(system))
+  if (exact) {
+    if (exact.size !== 1) return null
+    const checks = exact.values().next().value
+    const itemName = normalize(String(item).normalize('NFKC').replace(/^\s*[a-z][.、)]\s*/i, ''))
+    let best = null, bestScore = 3, tied = false
+    for (const [name, detail] of Object.entries(checks)) {
+      const score = matchScore(itemName, variants(name, checkAliases))
+      if (score < 4 || score < bestScore) continue
+      if (score === bestScore) {
+        tied = true
+      } else {
+        best = detail
+        bestScore = score
+        tied = false
+      }
+    }
+    const text = best?.['测试方法和要求']
+    if (tied || typeof text !== 'string' || !text.trim()) return null
+    return { text, source: sourceLabel(best['方法来源']) }
+  }
   const explicit = allSystems.filter(name => containsVariant(s, variants(name, systemAliases)))
   if (!explicit.length) {
     const deviceSystems = new Set(allDeviceEntries.filter(x => matchScore(s, x.deviceVariants) > 0).map(x => x.systemName))
