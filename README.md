@@ -8,6 +8,13 @@ WorkEasy 是面向 `henan.xmf119.cn` 管理后台的 Tampermonkey / Violentmonke
 
 点击上面的链接即可打开油猴安装页面。后续版本会通过同一个链接自动获取最新版脚本。
 
+## 3.2.5
+
+- 更新任务看板维保检测要求资料：18 个消防系统，247 个检查项，其中 108 项有已记录的测试方法与要求。
+- 系统、设备、检查项三重匹配；兼容旧任务的部分名称，存在歧义时不展示，防止跨系统误匹配。
+- 显示方法来源及报告页码（如有）；原始 JSON 中测试方法为 null 的项目不自动补全。
+- 消防供水设施、消火栓灭火系统以新收集的报告资料为准。
+
 ## 3.2.4
 
 - 项目列表接口增加 `contract_type=4`，只获取维护保养类型合同，避免将其他类型项目计入当月维护保养任务统计。
@@ -76,7 +83,7 @@ npm run build
 
 构建产物位于 `dist/`。GitHub Actions 会在相关源码更新时构建，并发布仅包含 `workeasy.user.js` 的 GitHub Release。
 
-- 用户脚本版本：`3.2.4`
+- 用户脚本版本：`3.2.5`
 - 目标站点：`*://*.xmf119.cn/*`
 - 构建入口：`src/main.js`
 - 最新安装链接：<https://github.com/nekox41/WorkEasy/releases/latest/download/workeasy.user.js>

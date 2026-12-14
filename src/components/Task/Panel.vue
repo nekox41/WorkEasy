@@ -12,8 +12,9 @@
       <el-divider />
       <div v-if="remark"><b>备注：</b><span class="test-remark" v-html="remark"></span><el-divider /></div>
       <section v-if="requirement" class="requirement-card">
-        <div class="section-heading"><el-tag type="success" effect="plain">维保检测要求</el-tag><span>来自内置维保要求资料</span></div>
+        <div class="section-heading"><el-tag type="success" effect="plain">维保检测要求</el-tag><span>来自消防维保报告检查项汇总</span></div>
         <div class="requirement-text">{{ requirement }}</div>
+        <div v-if="requirementSource" class="requirement-source">方法来源：{{ requirementSource }}</div>
       </section>
       <el-divider v-if="allAttachments.length" />
       <section v-if="allAttachments.length" class="attachment-section">
@@ -52,7 +53,7 @@ import { replaceUrl } from '../../api/util/sourceHelper'
 const props = defineProps({
   system:{type:String,default:''}, item:{type:String,default:''}, content:{type:String,default:''},
   start:{type:String,default:''}, end:{type:String,default:''}, time:{type:String,default:''},
-  images:{type:Array,default:()=>[]}, attachments:{type:Array,default:()=>[]}, requirement:{type:String,default:''}, totalItem:{type:Number,default:0}, currentProgress:{type:Number,default:1},
+  images:{type:Array,default:()=>[]}, attachments:{type:Array,default:()=>[]}, requirement:{type:String,default:''}, requirementSource:{type:String,default:''}, totalItem:{type:Number,default:0}, currentProgress:{type:Number,default:1},
   remark:{type:String,default:''}, type:{type:String,default:''}
 })
 const dialogVisible = defineModel('dialogVisible',{type:Boolean,default:false})
@@ -107,6 +108,7 @@ onUnmounted(()=>document.removeEventListener('keydown',handleKeyDown))
 .section-heading{display:flex;align-items:center;gap:10px;margin-bottom:10px;color:#51495E}
 .section-heading>span{font-size:12px;color:#909399}
 .requirement-text{white-space:pre-wrap;line-height:1.8;color:#3F4A43;font-size:14px}
+.requirement-source{margin-top:7px;font-size:12px;color:#738078}
 .attachment-section{margin:10px 0}
 .attachment-file{display:flex;align-items:center;gap:8px;max-width:260px;padding:10px 12px;border:1px solid #E5E7EB;border-radius:7px;color:#52627A;text-decoration:none;background:#FAFBFC}
 .attachment-file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

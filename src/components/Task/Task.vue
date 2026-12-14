@@ -28,7 +28,7 @@ import { onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import Panel from './Panel.vue'
 import { getAttachments, getTaskDetails } from '../../api/Task/task'
-import { findMaintenanceRequirement } from '../../api/Task/maintenanceRequirements'
+import { findMaintenanceRequirementDetail } from '../../api/Task/maintenanceRequirements'
 import { getTaskList, getProjectByContractID } from '../../api/utils'
 
 const dataList = ref([])
@@ -43,7 +43,7 @@ const currentProgress = ref(1)
 const elapsedTime = ref(0)
 let timerInterval = null
 let keydownHandler = null
-const emptyPanelData = { system:'', item:'', content:'', start:'', end:'', time:'', images:[], attachments:[], type:'', remark:'', requirement:'' }
+const emptyPanelData = { system:'', item:'', content:'', start:'', end:'', time:'', images:[], attachments:[], type:'', remark:'', requirement:'', requirementSource:'' }
 
 async function getBaseData() {
   const form = document.querySelector('#taskAudit')
@@ -81,7 +81,10 @@ async function loadAllData() {
         progressPercent.value = pageData.value.length ? Number((completed / pageData.value.length * 100).toFixed(2)) : 100
       }
     }))
-    dataList.value.push(...results.flat().map(item => ({ ...item, requirement: findMaintenanceRequirement(item.system, item.item) })))
+    dataList.value.push(...results.flat().map(item => {
+      const requirement = findMaintenanceRequirementDetail(item.system, item.item)
+      return { ...item, requirement: requirement?.text || '', requirementSource: requirement?.source || '' }
+    }))
     totalItem.value = dataList.value.length
     isDataLoaded.value = true
   } catch (error) {
